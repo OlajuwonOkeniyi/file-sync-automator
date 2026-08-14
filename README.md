@@ -1,4 +1,3 @@
-Markdown
 # File Sync Automator
 
 I kept losing track of which files I'd updated across my laptop, my cloud server, and my backup drive. After one too many "wait, which version is current?" moments, I wrote this.
@@ -168,7 +167,7 @@ Dry-run as a first-class feature: I added --dry-run early and I'm glad I did. It
 
 Exclusion patterns matter more than you'd think: The first version synced everything, including .git directories and node_modules. Learned that one the hard way when a 200MB backup took 20 minutes.
 
-Cron + logging: Running things in cron without proper logging is basically asking to debug blind. The bash wrapper captures everything with timestamps so when something goes wrong at 3am, I can actually figure out what happened.
+Cron + logging: Running things in cron without proper logging is basically asking to debug blind. The bash wrapper captures everything with timestamps so when something goes wrong, I can actually figure out what happened.
 
 License
 MIT — do whatever you want with it.
