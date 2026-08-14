@@ -1,93 +1,52 @@
-"""
-Webhook notification — posts sync summary to a configured URL.
-
-This module provides fire-and-forget webhook integration for post-sync
-notifications. It's designed to work with any service that accepts a JSON POST
-(Slack Incoming Webhooks, Discord, custom endpoints, etc.).
-
-The `requests` library is an optional dependency — the notifier degrades
-gracefully if it's not installed (logs a warning and returns False). This keeps
-the core sync tool usable without pulling in a network dependency when webhooks
-aren't needed.
-
-Why not urllib: requests gives us timeout handling, raise_for_status(), and
-cleaner error messages with minimal code. Worth the optional dep.
-"""
-
-import json
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
-logger = logging.getLogger(__name__)
+try:
+    import requests
+except ImportError:
+    requests = None  # type: ignore
+
+logger = logging.getLogger("file_sync")
 
 
-def send_notification(webhook_url: str, report: dict[str, Any]) -> bool:
-    """Post sync report summary to a webhook URL.
+def _format_message(summary: dict[str, Any], duration: float = 0.0) -> str:
+    prefix = "[DRY RUN] " if summary.get("dry_run") else ""
+    return (
+        f"{prefix}File Sync Complete: {summary.get('synced', 0)} synced "
+        f"({summary.get('new', 0)} new, {summary.get('modified', 0)} modified, {summary.get('deleted', 0)} deleted) "
+        f"in {duration:.1f}s"
+    )
 
-    The payload includes both a human-readable `text` field (for Slack/Discord
-    rendering) and structured `summary` data (for custom integrations that want
-    to parse the numbers).
 
-    Args:
-        webhook_url: The URL to POST the notification to (e.g., Slack webhook).
-        report: The full sync report dict as produced by reporter.generate_report().
-
-    Returns:
-        True if notification sent successfully, False on any failure.
-        Failures are logged but never raise — notification is best-effort.
-    """
-    try:
-        import requests
-    except ImportError:
-        logger.warning(
-            "requests library not installed — skipping webhook notification. "
-            "Install with: pip install requests"
-        )
+def send_notification(
+    webhook_url: str | None, summary: dict[str, Any], duration: float = 0.0
+) -> bool:
+    if not webhook_url or summary.get("dry_run"):
         return False
 
-    summary = report.get("summary", {})
+    if requests is None:
+        logger.warning("requests library not installed — skipping webhook notification")
+        return False
+
     payload = {
-        "text": _format_message(report),  # Human-readable for chat integrations
-        "timestamp": report.get("timestamp"),
-        "source": report.get("source"),
-        "target": report.get("target"),
-        "summary": summary,  # Structured data for programmatic consumers
+        "text": _format_message(summary, duration),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "source": summary.get("source"),
+        "target": summary.get("target"),
+        "summary": {
+            "synced": summary.get("synced", 0),
+            "new": summary.get("new", 0),
+            "modified": summary.get("modified", 0),
+            "deleted": summary.get("deleted", 0),
+            "errors": len(summary.get("errors", [])),
+            "duration_seconds": round(duration, 3),
+        },
     }
 
     try:
-        response = requests.post(
-            webhook_url,
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=10,  # Don't let a slow webhook block the sync process
-        )
-        response.raise_for_status()
-        logger.info("Webhook notification sent successfully")
-        return True
-    except requests.RequestException as e:
-        # Log and move on — sync already succeeded, notification is bonus
-        logger.error("Failed to send webhook notification: %s", e)
+        response = requests.post(webhook_url, json=payload, timeout=10)
+        return response.status_code in (200, 204)
+    except Exception as e:
+        logger.error(f"Webhook notification failed: {e}")
         return False
-
-
-def _format_message(report: dict[str, Any]) -> str:
-    """Format a concise text summary for the webhook payload.
-
-    Args:
-        report: The full sync report dict.
-
-    Returns:
-        One-line summary string suitable for chat display.
-    """
-    summary = report.get("summary", {})
-    dry_run = report.get("dry_run", False)
-    prefix = "[DRY RUN] " if dry_run else ""
-
-    return (
-        f"{prefix}File Sync Complete: "
-        f"{summary.get('synced', 0)} synced "
-        f"({summary.get('new', 0)} new, "
-        f"{summary.get('modified', 0)} modified, "
-        f"{summary.get('deleted', 0)} deleted) "
-        f"in {summary.get('duration_seconds', 0):.1f}s"
-    )
