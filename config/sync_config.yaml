@@ -1,0 +1,43 @@
+# File Sync Automator — Configuration
+# Copy this file and customize for your setup.
+
+sync:
+  # Source directory (the "truth" — your active project files)
+  source: "~/projects/"
+
+  # Target directory (the backup/mirror location)
+  target: "~/backup/projects/"
+
+  # Patterns to exclude from sync (glob syntax)
+  exclude:
+    - "*.log"
+    - "*.tmp"
+    - ".git"
+    - ".DS_Store"
+    - "__pycache__"
+    - "node_modules"
+    - ".venv"
+    - "*.pyc"
+
+options:
+  # Hash algorithm: "sha256" (more secure) or "md5" (faster)
+  hash_algorithm: sha256
+
+  # Remove files from target that no longer exist in source
+  delete: true
+
+  # Default to dry-run mode (override with --dry-run flag)
+  dry_run: false
+
+  # Show detailed logging
+  verbose: false
+
+  # Directory to save JSON sync reports
+  log_dir: "~/backup/sync_logs/"
+
+notification:
+  # Optional: webhook URL for post-sync notifications
+  # Supports Slack, Discord, or any service that accepts JSON POST
+  # Set to null to disable
+  webhook_url: null
+  # webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"

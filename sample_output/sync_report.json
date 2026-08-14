@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-08-15T14:30:22.451839",
+  "source": "~/projects/",
+  "target": "~/backup/projects/",
+  "dry_run": false,
+  "summary": {
+    "synced": 12,
+    "new": 3,
+    "modified": 7,
+    "deleted": 2,
+    "errors": 0,
+    "duration_seconds": 1.42
+  },
+  "errors": [],
+  "report_file": "~/backup/sync_logs/sync_2026-08-15_143022.json"
+}
