@@ -80,9 +80,7 @@ class TestSyncEngine:
         """Excluded files should not be synced even if present in source."""
         (source_dir / "app.log").write_text("log data")
 
-        engine = SyncEngine(
-            source=source_dir, target=target_dir, exclude_patterns=["*.log"]
-        )
+        engine = SyncEngine(source=source_dir, target=target_dir, exclude_patterns=["*.log"])
         result = engine.run()
 
         assert result.new == 4  # Original 4 only; .log not counted

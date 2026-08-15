@@ -13,8 +13,9 @@ Fixture dependency graph:
     └── config_file       → valid YAML config pointing at source/target
 """
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 
 @pytest.fixture
@@ -72,7 +73,10 @@ def populated_target(tmp_path: Path, source_dir: Path) -> Path:
     """
     import shutil
 
-    tgt = tmp_path / "target"
+    # Deliberately NOT tmp_path/"target" — that is target_dir's directory, and
+    # a test requesting both fixtures would make copytree fail on an existing
+    # path. Distinct names keep the two fixtures independently composable.
+    tgt = tmp_path / "target_populated"
     shutil.copytree(source_dir, tgt)
     return tgt
 
@@ -97,7 +101,7 @@ options:
   delete: true
   dry_run: false
   verbose: false
-  log_dir: "{tmp_path / 'logs'}"
+  log_dir: "{tmp_path / "logs"}"
 
 notification:
   webhook_url: null

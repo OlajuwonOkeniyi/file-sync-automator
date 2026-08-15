@@ -14,11 +14,10 @@ self-documenting and independent of execution order.
 from pathlib import Path
 
 from file_sync.diff import (
-    FileChange,
+    _should_exclude,
     collect_file_hashes,
     compare_directories,
     compute_hash,
-    _should_exclude,
 )
 
 

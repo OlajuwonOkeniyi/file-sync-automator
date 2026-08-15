@@ -1,6 +1,8 @@
 from pathlib import Path
+
 import pytest
 import yaml
+
 from file_sync.config import load_config
 
 
