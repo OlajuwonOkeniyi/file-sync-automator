@@ -5,9 +5,11 @@ This module owns the full orchestration pipeline: parse args → load config →
 run sync → generate report → send notification. It's intentionally a thin
 orchestrator — all domain logic lives in dedicated modules.
 
-Design choice: CLI flags override YAML config values. This lets users set
-conservative defaults in config (e.g., dry_run: true) while still being able
-to run `--no-dry-run` from the command line when they're confident.
+Design choice: CLI flags override YAML config values in both directions.
+`--dry-run` forces a simulation even when the config says otherwise, and
+`--no-dry-run` forces a real run even when the config sets `dry_run: true`.
+Both directions matter: a config-level `dry_run: true` is a sensible safe
+default, but only if something can actually turn it off.
 """
 
 import argparse
@@ -16,7 +18,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .config import SyncConfig, load_config
+from .config import load_config
 from .notifier import send_notification
 from .reporter import format_terminal_report, generate_report
 from .sync import SyncEngine
@@ -34,18 +36,29 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Example: python -m file_sync --config config/sync_config.yaml --dry-run",
     )
     parser.add_argument(
-        "--config", "-c",
+        "--config",
+        "-c",
         type=Path,
         default=Path("config/sync_config.yaml"),
         help="Path to YAML config file (default: config/sync_config.yaml)",
     )
-    parser.add_argument(
-        "--dry-run", "-n",
+    # Mutually exclusive so `--dry-run --no-dry-run` is rejected at parse time
+    # rather than resolving to whichever branch happens to be checked first.
+    dry_group = parser.add_mutually_exclusive_group()
+    dry_group.add_argument(
+        "--dry-run",
+        "-n",
         action="store_true",
         help="Show what would happen without making changes",
     )
+    dry_group.add_argument(
+        "--no-dry-run",
+        action="store_true",
+        help="Force a real run even if the config file sets dry_run: true",
+    )
     parser.add_argument(
-        "--verbose", "-v",
+        "--verbose",
+        "-v",
         action="store_true",
         help="Enable verbose logging output",
     )
@@ -96,9 +109,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
-    # CLI flags take precedence over config file values (OR semantics: if either
-    # requests dry_run/verbose, we enable it). This is the least-surprise behavior.
-    dry_run = args.dry_run or config.dry_run
+    # Explicit CLI flags win over the config in whichever direction they point;
+    # with neither flag the config value stands. The previous `args.dry_run or
+    # config.dry_run` had no off switch, so `dry_run: true` in a config made the
+    # tool a permanent no-op with no way to override it from the command line.
+    if args.no_dry_run:
+        dry_run = False
+    elif args.dry_run:
+        dry_run = True
+    else:
+        dry_run = config.dry_run
+
     verbose = args.verbose or config.verbose
 
     setup_logging(verbose)
@@ -114,7 +135,10 @@ def main(argv: list[str] | None = None) -> int:
 
     result = engine.run(dry_run=dry_run)
 
-    # Generate structured report (optionally persisted to disk as JSON)
+    # One canonical report object flows to every consumer below. Building it
+    # once — rather than letting each consumer re-derive the numbers from a
+    # different object — is what keeps the terminal output, the JSON artefact
+    # and the webhook payload from drifting apart.
     report = generate_report(
         result,
         source=config.source,
@@ -122,15 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         log_dir=config.log_dir,
     )
 
-    # Print human-readable summary to terminal
-    report_path = report.get("report_file")
-    terminal_output = format_terminal_report(
-        result,
-        source=config.source,
-        target=config.target,
-        report_path=report_path,
-    )
-    print(terminal_output)
+    print(format_terminal_report(report))
 
     # Webhook fires only on real runs — no point notifying about dry runs
     if config.webhook_url and not dry_run:

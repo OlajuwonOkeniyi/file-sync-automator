@@ -1,16 +1,16 @@
 {
-  "timestamp": "2026-08-15T14:30:22.451839",
+  "timestamp": "2026-08-15T05:18:51.606441+00:00",
   "source": "~/projects/",
   "target": "~/backup/projects/",
   "dry_run": false,
   "summary": {
-    "synced": 12,
-    "new": 3,
-    "modified": 7,
-    "deleted": 2,
+    "synced": 4,
+    "new": 4,
+    "modified": 0,
+    "deleted": 0,
     "errors": 0,
-    "duration_seconds": 1.42
+    "duration_seconds": 0.001
   },
   "errors": [],
-  "report_file": "~/backup/sync_logs/sync_2026-08-15_143022.json"
+  "report_file": "~/backup/sync_logs/sync_2026-08-15_051851.json"
 }
