@@ -106,8 +106,16 @@ def test_sub_second_duration_is_shown_in_milliseconds():
     # "0.0s" is indistinguishable from a duration that was never measured,
     # which is exactly the bug this column used to have.
     out = format_terminal_report(generate_report(_result(duration_seconds=0.0012)))
-    assert "1ms" in out
+    assert "1.2ms" in out
     assert "0.0s" not in out
+
+
+def test_sub_millisecond_duration_survives_rounding():
+    # A 3-file sync on a fast machine finishes in well under a millisecond.
+    # Rounding it away to 0.0 would make a real measurement look like the
+    # never-measured bug, and made the integration test flaky in CI.
+    report = generate_report(_result(duration_seconds=0.00042))
+    assert report["summary"]["duration_seconds"] > 0.0
 
 
 def test_terminal_report_shows_the_saved_report_path(tmp_path: Path):

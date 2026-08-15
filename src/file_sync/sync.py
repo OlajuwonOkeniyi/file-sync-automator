@@ -104,13 +104,16 @@ class SyncEngine:
         Returns:
             SyncResult with counts of operations performed and any errors.
         """
-        start_time = time.time()
+        # perf_counter, not time(): it is monotonic and high-resolution.
+        # Wall-clock time can be stepped backwards by an NTP correction during
+        # a long sync, which would report a negative duration.
+        start_time = time.perf_counter()
         result = SyncResult(dry_run=dry_run)
 
         # Fail fast: source must exist (target can be created)
         if not self.source.exists():
             result.errors.append(f"Source directory does not exist: {self.source}")
-            result.duration_seconds = time.time() - start_time
+            result.duration_seconds = time.perf_counter() - start_time
             return result
 
         # Auto-create target directory tree — common for first-run scenarios
@@ -132,7 +135,7 @@ class SyncEngine:
             result.deleted = self._sync_deleted_files(diff.deleted, dry_run, result)
 
         result.synced = result.new + result.modified + result.deleted
-        result.duration_seconds = time.time() - start_time
+        result.duration_seconds = time.perf_counter() - start_time
 
         return result
 

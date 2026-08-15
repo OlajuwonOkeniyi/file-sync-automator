@@ -110,7 +110,11 @@ def generate_report(
             "modified": fields["modified"],
             "deleted": fields["deleted"],
             "errors": len(fields["errors"]),
-            "duration_seconds": round(float(duration), 3),
+            # Six decimals, not three: a small sync legitimately finishes in
+            # under half a millisecond, and rounding that to 0.0 is
+            # indistinguishable from a duration that was never measured — the
+            # bug this field used to have.
+            "duration_seconds": round(float(duration), 6),
         },
         "errors": fields["errors"],
         "report_file": None,
@@ -166,7 +170,7 @@ def _format_duration(seconds: float) -> str:
     are shown in milliseconds so the reader can tell "quick" from "missing".
     """
     if seconds < 1.0:
-        return f"{seconds * 1000:.0f}ms"
+        return f"{seconds * 1000:.1f}ms"
     return f"{seconds:.1f}s"
 
 
