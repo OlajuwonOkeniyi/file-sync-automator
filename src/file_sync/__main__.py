@@ -1,12 +1,17 @@
 """
 Package entry point — enables `python -m file_sync` invocation.
 
-This is the standard pattern for making a package executable as a module.
-We use `raise SystemExit(main())` instead of `sys.exit()` because it's
-cleaner for testing (pytest can catch SystemExit) and ensures the exit code
-propagates correctly even when the module is imported rather than run directly.
+`raise SystemExit(main())` rather than `sys.exit(main())`: both work, but the
+former keeps the exit path a plain expression that a test can catch without
+patching anything.
+
+The `__name__` guard is not optional here. Without it, merely importing this
+module runs a sync — and this tool deletes files. Anything that imports for
+introspection rather than execution (pydoc, a coverage collector, an editor's
+symbol indexer) would mirror and prune a directory as a side effect.
 """
 
 from .cli import main
 
-raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())
