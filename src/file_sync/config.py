@@ -21,6 +21,11 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
+# Only these two are actually implemented in diff.compute_hash. Anything else
+# used to fall through to sha256 silently, so a config asking for "MD5" or
+# "sha-256" got a different algorithm than it requested with no warning.
+VALID_HASH_ALGORITHMS = ("md5", "sha256")
+
 
 @dataclass
 class SyncConfig:
@@ -67,14 +72,21 @@ def load_config(config_path: Path) -> SyncConfig:
     if not config_path.exists():
         raise FileNotFoundError(f"Config file not found: {config_path}")
 
-    with open(config_path, "r") as f:
+    with open(config_path) as f:
         raw: dict[str, Any] = yaml.safe_load(f)
 
     if not raw:
         raise ValueError("Config file is empty")
+    if not isinstance(raw, dict):
+        raise ValueError("Config root must be a mapping, got " + type(raw).__name__)
 
-    # Validate required fields — fail loudly so users don't get silent no-ops
-    sync_section = raw.get("sync", {})
+    # Validate required fields — fail loudly so users don't get silent no-ops.
+    # `raw.get("sync", {})` returns None when the key is present but empty
+    # (`sync:` with nothing under it), which raised AttributeError instead of
+    # the intended ValueError. `or {}` covers both missing and empty.
+    sync_section = raw.get("sync") or {}
+    if not isinstance(sync_section, dict):
+        raise ValueError("Config section 'sync' must be a mapping")
     if not sync_section.get("source"):
         raise ValueError("Config missing required field: sync.source")
     if not sync_section.get("target"):
@@ -83,14 +95,23 @@ def load_config(config_path: Path) -> SyncConfig:
     # Map the nested YAML structure into a flat dataclass.
     # Defaults here mirror the dataclass defaults — we're explicit about it
     # so that removing a field from YAML doesn't silently change behavior.
-    options = raw.get("options", {})
-    notification = raw.get("notification", {})
+    options = raw.get("options") or {}
+    notification = raw.get("notification") or {}
+
+    # Normalise case for convenience, but reject anything unimplemented rather
+    # than quietly substituting sha256.
+    algorithm = str(options.get("hash_algorithm", "sha256")).strip().lower()
+    if algorithm not in VALID_HASH_ALGORITHMS:
+        raise ValueError(
+            f"Unsupported hash_algorithm: {options.get('hash_algorithm')!r}. "
+            f"Valid options are: {', '.join(VALID_HASH_ALGORITHMS)}"
+        )
 
     return SyncConfig(
         source=sync_section["source"],
         target=sync_section["target"],
         exclude_patterns=sync_section.get("exclude", []),
-        hash_algorithm=options.get("hash_algorithm", "sha256"),
+        hash_algorithm=algorithm,
         delete=options.get("delete", True),
         dry_run=options.get("dry_run", False),
         verbose=options.get("verbose", False),
