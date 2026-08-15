@@ -5,7 +5,7 @@
 ### From source (recommended for personal use)
 
 ```bash
-git clone https://github.com/yourusername/file-sync-automator.git
+git clone https://github.com/OlajuwonOkeniyi/file-sync-automator.git
 cd file-sync-automator
 
 python -m venv .venv
@@ -24,7 +24,8 @@ pip install -e ".[notify]"
 ## CLI Reference
 
 ```
-usage: file_sync [-h] [--config CONFIG] [--dry-run] [--verbose] [--version]
+usage: file_sync [-h] [--config CONFIG] [--dry-run | --no-dry-run] [--verbose]
+                 [--version]
 
 Hash-based file synchronization tool.
 
@@ -32,6 +33,7 @@ options:
   -h, --help            show this help message and exit
   --config, -c CONFIG   Path to YAML config file (default: config/sync_config.yaml)
   --dry-run, -n         Show what would happen without making changes
+  --no-dry-run          Force a real run even if the config sets dry_run: true
   --verbose, -v         Enable verbose logging output
   --version             show program's version number and exit
 ```
@@ -50,9 +52,9 @@ options:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `hash_algorithm` | string | `sha256` | `sha256` or `md5` |
+| `hash_algorithm` | string | `sha256` | `sha256` or `md5`. Any other value is rejected at load time rather than silently falling back |
 | `delete` | bool | `true` | Remove orphaned files from target |
-| `dry_run` | bool | `false` | Don't make changes (preview only) |
+| `dry_run` | bool | `false` | Don't make changes (preview only). Override per-run with `--dry-run` / `--no-dry-run` |
 | `verbose` | bool | `false` | Enable debug-level logging |
 | `log_dir` | string | `null` | Directory for JSON report files |
 

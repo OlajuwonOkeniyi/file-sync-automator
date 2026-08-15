@@ -175,36 +175,44 @@ def compare_directories(
 
         if rel_path not in target_hashes:
             # File exists in source but not target → needs to be copied
-            result.new.append(FileChange(
-                path=rel_path,
-                change_type="new",
-                source_hash=src_hash,
-                size_bytes=source_file.stat().st_size,
-            ))
+            result.new.append(
+                FileChange(
+                    path=rel_path,
+                    change_type="new",
+                    source_hash=src_hash,
+                    size_bytes=source_file.stat().st_size,
+                )
+            )
         elif target_hashes[rel_path] != src_hash:
             # File exists in both but content differs → needs update
-            result.modified.append(FileChange(
-                path=rel_path,
-                change_type="modified",
-                source_hash=src_hash,
-                target_hash=target_hashes[rel_path],
-                size_bytes=source_file.stat().st_size,
-            ))
+            result.modified.append(
+                FileChange(
+                    path=rel_path,
+                    change_type="modified",
+                    source_hash=src_hash,
+                    target_hash=target_hashes[rel_path],
+                    size_bytes=source_file.stat().st_size,
+                )
+            )
 
     # Pass 2: Iterate target to find deleted files (in target but gone from source)
     for rel_path in target_hashes:
         if rel_path not in source_hashes:
             target_file = target / rel_path
-            result.deleted.append(FileChange(
-                path=rel_path,
-                change_type="deleted",
-                target_hash=target_hashes[rel_path],
-                size_bytes=target_file.stat().st_size,
-            ))
+            result.deleted.append(
+                FileChange(
+                    path=rel_path,
+                    change_type="deleted",
+                    target_hash=target_hashes[rel_path],
+                    size_bytes=target_file.stat().st_size,
+                )
+            )
 
     logger.info(
         "Diff complete: %d new, %d modified, %d deleted",
-        len(result.new), len(result.modified), len(result.deleted),
+        len(result.new),
+        len(result.modified),
+        len(result.deleted),
     )
     return result
 

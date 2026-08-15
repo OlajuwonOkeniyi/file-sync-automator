@@ -1,5 +1,5 @@
-# File Sync Automator — Configuration
-# Copy this file and customize for your setup.
+# File Sync Automator — configuration.
+# Paths support ~ expansion. Environment variables are not expanded.
 
 sync:
   # Source directory (the "truth" — your active project files)
@@ -20,13 +20,15 @@ sync:
     - "*.pyc"
 
 options:
-  # Hash algorithm: "sha256" (more secure) or "md5" (faster)
+  # "sha256" (collision-resistant) or "md5" (faster on large trees).
+  # Any other value is rejected when the config loads.
   hash_algorithm: sha256
 
   # Remove files from target that no longer exist in source
   delete: true
 
-  # Default to dry-run mode (override with --dry-run flag)
+  # Simulate instead of writing. Overridable per run in both directions:
+  # --dry-run forces a simulation, --no-dry-run forces a real run.
   dry_run: false
 
   # Show detailed logging
@@ -40,4 +42,4 @@ notification:
   # Supports Slack, Discord, or any service that accepts JSON POST
   # Set to null to disable
   webhook_url: null
-  # webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+  # webhook_url: "https://hooks.slack.com/services/<workspace-id>/<channel-id>/<token>"

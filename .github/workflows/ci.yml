@@ -1,0 +1,108 @@
+# =============================================================================
+# CI — test, coverage gate, and lint on every push
+# =============================================================================
+#
+# The README quotes a test count and a coverage percentage. Those numbers are
+# only worth stating if something re-checks them on every commit, so this
+# workflow is the thing that makes the claim verifiable rather than assertive.
+#
+# The coverage floor lives in pyproject.toml (`fail_under`), not here, so a
+# local `pytest --cov` enforces exactly what CI enforces. One source of truth.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # Report every version's result, not just the first failure
+      matrix:
+        # pyproject declares requires-python >= 3.11, so both supported minors
+        # are exercised. 3.11 is the floor the code claims to support.
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      # Installing the package itself (-e) rather than just the deps means the
+      # console-script entry point and the src/ layout are exercised too — a
+      # packaging mistake fails here instead of on someone else's machine.
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run test suite with coverage
+        run: pytest --cov=file_sync --cov-report=term-missing --cov-report=xml
+
+      # The integration suite drives the real CLI end to end. Naming it as its
+      # own step means a regression at a module seam is visible in the job
+      # summary rather than buried in a single aggregate result.
+      - name: Verify end-to-end behaviour
+        run: pytest tests/test_integration.py -v
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.python-version }}
+          path: coverage.xml
+          if-no-files-found: warn
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install lint dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: ruff check
+        run: ruff check src/ tests/
+
+      - name: ruff format --check
+        run: ruff format --check src/ tests/
+
+  shellcheck:
+    name: Shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # run_sync.sh is the cron entry point — the least-observed code in the
+      # project and the most annoying place to find a bug at 2am.
+      - name: Lint shell scripts
+        # SC1091: the venv activate script only exists at runtime, so shellcheck
+        # cannot follow it. Every other check stays on.
+        run: shellcheck -e SC1091 scripts/*.sh

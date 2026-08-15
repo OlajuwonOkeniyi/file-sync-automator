@@ -1,61 +1,89 @@
 # File Sync Automator
 
-I kept losing track of which files I'd updated across my laptop, my cloud server, and my backup drive. After one too many "wait, which version is current?" moments, I wrote this.
+[![CI](https://github.com/OlajuwonOkeniyi/file-sync-automator/actions/workflows/ci.yml/badge.svg)](https://github.com/OlajuwonOkeniyi/file-sync-automator/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-It's a hash-based file sync tool that compares directories, figures out what's changed, and mirrors your source to your target. No cloud service dependencies, no daemon running in the background - just a Python script you run when you need it (or stick in a cron job and forget about it).
+A one-way directory sync tool that decides what to copy by hashing file
+contents rather than trusting timestamps. Point it at a source and a target,
+run it, and the target becomes a mirror of the source. No daemon, no cloud
+account, one runtime dependency.
 
----
+Built in August 2026 as a Python + Bash automation project.
+
+## Why content hashing
+
+Timestamps lie. Copying a file between machines, restoring from a backup, or
+crossing a filesystem that stores mtime at a different resolution all produce
+files whose timestamps say "changed" when the bytes are identical — and,
+occasionally, the reverse. Hashing the content costs more reads but makes the
+answer deterministic: two files are the same file or they are not.
+
+The trade is real and the tool lets you pick a side. SHA-256 is the default;
+`md5` is available in config for large trees where collision resistance
+matters less than throughput.
 
 ## Features
 
-* **Hash-based change detection** — compares files by content (SHA256 or MD5), not timestamps
-* **Dry-run mode** — see exactly what would happen before committing to anything
-* **Exclusion patterns** — skip `.git`, `node_modules`, logs, whatever you want
-* **JSON + terminal reports** — machine-readable logs and a clean terminal summary
-* **Webhook notifications** — optional POST to Slack/Discord/wherever after sync
-* **YAML config** — one config file, multiple machines, easy to version control
-* **Cron-ready** — includes a bash wrapper script with log rotation
+- **Hash-based change detection** — SHA-256 or MD5, streamed in 64 KB chunks
+  so large binaries never load into memory
+- **Dry-run mode** — preview every operation, overridable in both directions
+  from the command line
+- **Exclusion patterns** — glob syntax, matched against both the full relative
+  path and each individual path component
+- **JSON + terminal reports** — one canonical report object drives both
+- **Webhook notifications** — optional POST to Slack, Discord, or any endpoint
+- **YAML config** — one file, version-controllable, comments allowed
+- **Cron wrapper** — `scripts/run_sync.sh` handles venv activation, logging
+  and 30-day log rotation
 
----
+## How it works
 
-## Tech Stack
+```text
+  config.py          diff.py              sync.py           reporter.py
+  ─────────          ───────              ───────           ──────────
+  load YAML   →   hash both trees   →   copy / update  →   report dict
+  validate        classify each         / delete            ├→ terminal
+                  file as new,          via shutil          ├→ JSON file
+                  modified, deleted                         └→ webhook
+```
 
-| Component | Technology |
-| :--- | :--- |
-| **Language** | Python 3.11+ |
-| **Automation** | Bash (cron wrapper) |
-| **Config format** | YAML |
-| **Hashing** | `hashlib` (SHA256/MD5) |
-| **CLI** | `argparse` |
-| **Testing** | `pytest` (89%+ coverage) |
-| **Linting** | `ruff` |
-| **Notifications** | `requests` (optional) |
+Source and target are each walked once and reduced to a `{relative path: hash}`
+map. Set differences classify every file: in source only is **new**, in both
+with differing hashes is **modified**, in target only is **deleted**. The sync
+engine applies that plan; nothing else re-derives it.
 
----
-
-## Quick Start
+## Install
 
 ```bash
-# Clone
-git clone [https://github.com/yourusername/file-sync-automator.git](https://github.com/yourusername/file-sync-automator.git)
+git clone https://github.com/OlajuwonOkeniyi/file-sync-automator.git
 cd file-sync-automator
 
-# Install
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-# Configure
-cp config/sync_config.yaml config/my_config.yaml
-# Edit my_config.yaml with your source/target paths
+pip install -e ".[dev]"          # add ".[notify]" for webhook support
+```
 
-# Run
-python -m file_sync --config config/my_config.yaml
-Usage Examples
-Basic sync
-Bash
-$ python -m file_sync --config config/sync_config.yaml
+## Usage
 
+```bash
+# Preview first — always
+python -m file_sync --config config/sync_config.yaml --dry-run
+
+# Then run it
+python -m file_sync --config config/sync_config.yaml
+
+# Force a real run even if the config sets dry_run: true
+python -m file_sync --config config/sync_config.yaml --no-dry-run
+
+# Every six hours, via cron
+0 */6 * * * /path/to/file-sync-automator/scripts/run_sync.sh
+```
+
+A real run prints:
+
+```text
 📁 Sync Report — 2026-08-15 14:30:22
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Source: ~/projects/
@@ -68,106 +96,116 @@ $ python -m file_sync --config config/sync_config.yaml
   ⚠️  Errors:      0
   ⏱️  Duration:    1.4s
 
-  Report saved: logs/sync_2026-08-15.json
-Dry run (preview changes)
-Bash
-$ python -m file_sync --config config/sync_config.yaml --dry-run
+  Report saved: ~/backup/sync_logs/sync_2026-08-15_143022.json
+```
 
-🔍 Dry Run — no changes will be made
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Would sync: 12 files
-  Would create: 3 new files
-  Would update: 7 modified files
-  Would remove: 2 deleted files
+## Configuration
 
-  Run without --dry-run to execute.
-Verbose mode
-Bash
-$ python -m file_sync --config config/sync_config.yaml --verbose
-Via cron (every 6 hours)
-Bash
-# Add to crontab
-0 */6 * * * /path/to/file-sync-automator/scripts/run_sync.sh
-Configuration
-The YAML config has three sections:
-
-YAML
+```yaml
 sync:
-  source: "~/projects/"          # Directory to sync FROM
-  target: "~/backup/projects/"   # Directory to sync TO
-  exclude:                       # Glob patterns to skip
+  source: "~/projects/"          # sync FROM
+  target: "~/backup/projects/"   # sync TO
+  exclude:                       # glob patterns
     - "*.log"
     - ".git"
     - "__pycache__"
     - "node_modules"
 
 options:
-  hash_algorithm: sha256   # sha256 (secure) or md5 (faster)
-  delete: true             # Remove target files not in source
-  dry_run: false           # Default mode
-  verbose: false           # Extra logging detail
+  hash_algorithm: sha256   # sha256 or md5; anything else is rejected at load
+  delete: true             # remove target files absent from source
+  dry_run: false           # override per-run with --dry-run / --no-dry-run
+  verbose: false
   log_dir: "~/backup/sync_logs/"
 
 notification:
-  webhook_url: null        # Set to a URL to enable notifications
-The exclude patterns use glob syntax and match against both full relative paths and individual directory/file names — so .git will skip the .git directory anywhere in the tree.
+  webhook_url: null        # set a URL to enable
+```
 
-Testing
-Bash
-# Run tests
-pytest
+Exclusion patterns match against the full relative path *and* each path
+component, so `.git` skips a `.git` directory at any depth.
 
-# With coverage report
-pytest --cov=file_sync --cov-report=term-missing
+Full reference: [docs/USAGE.md](docs/USAGE.md). Example report output:
+[sample_output/sync_report.json](sample_output/sync_report.json), which is
+generated by the code rather than written by hand.
 
-# Lint
+## Testing
+
+```bash
+pytest                                              # 79 tests
+pytest --cov=file_sync --cov-report=term-missing    # coverage, 80% floor
 ruff check src/ tests/
-ruff format --check src/ tests/
-Test Status: 46 / 46 passed (100% pass rate)
+```
 
-Total Coverage: 89.17%
+CI runs the suite on Python 3.11 and 3.12, enforces the coverage floor from
+`pyproject.toml`, and lints both the Python and the shell.
 
-Project Structure
-Plaintext
+## Project structure
+
+```text
 file-sync-automator/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── pyproject.toml
-├── src/
-│   └── file_sync/
-│       ├── __init__.py
-│       ├── __main__.py      # python -m file_sync entry point
-│       ├── sync.py          # core sync engine
-│       ├── diff.py          # change detection (hash comparison)
-│       ├── reporter.py      # generate sync reports (JSON + terminal)
-│       ├── notifier.py      # webhook notification
-│       ├── config.py        # YAML config loader
-│       └── cli.py           # CLI with argparse
-├── scripts/
-│   └── run_sync.sh          # cron wrapper with logging + log rotation
-├── config/
-│   └── sync_config.yaml     # example config
-├── tests/
-│   ├── conftest.py          # shared fixtures (temp directory trees)
-│   ├── test_cli.py          # CLI integration and main function tests
-│   ├── test_config.py       # YAML configuration unit tests
-│   ├── test_diff.py         # hashing & diff detection tests
-│   ├── test_sync.py         # sync execution unit tests
-│   ├── test_reporter.py     # report formatting tests
-│   └── test_notifier.py     # webhook alert tests
-├── docs/
-│   └── USAGE.md
+├── src/file_sync/
+│   ├── cli.py          # argparse, orchestration
+│   ├── config.py       # YAML → validated dataclass
+│   ├── diff.py         # hashing + change classification
+│   ├── sync.py         # copy / update / delete engine
+│   ├── reporter.py     # canonical report dict → terminal + JSON
+│   └── notifier.py     # optional webhook POST
+├── tests/              # 6 unit modules + test_integration.py
+├── scripts/run_sync.sh # cron wrapper: venv, logging, rotation
+├── config/             # example config
+├── docs/USAGE.md
 └── sample_output/
-    └── sync_report.json     # example JSON report
-Lessons Learned
-Hash comparison vs. timestamps: I started with mtime comparison but quickly hit issues - copying files between machines often resets timestamps. Hashing the actual content is slower but eliminates false positives entirely.
+```
 
-Dry-run as a first-class feature: I added --dry-run early and I'm glad I did. It's saved me from accidentally wiping files more than once during development. Now it's the first thing I run after changing my config.
+## What building this taught me
 
-Exclusion patterns matter more than you'd think: The first version synced everything, including .git directories and node_modules. Learned that one the hard way when a 200MB backup took 20 minutes.
+The sync engine was the easy part. Every defect worth writing down lived at a
+seam between two modules, and the test suite had 46 passing tests and ~89%
+line coverage while all of them were live.
 
-Cron + logging: Running things in cron without proper logging is basically asking to debug blind. The bash wrapper captures everything with timestamps so when something goes wrong, I can actually figure out what happened.
+**Line coverage measures lines executed, not contracts honoured.** Each module
+was tested in isolation against hand-built inputs. `test_notifier` passed a
+flat `{"synced": 5, ...}` dict; the CLI actually passed a nested one, so the
+notifier read every count from a key that did not exist and posted
+`0 synced (0 new, 0 modified, 0 deleted)` after every real sync — returning
+`True` each time. The test was green because the fixture was wrong in exactly
+the same way the caller was wrong, and neither knew about the other.
 
-License
-MIT — do whatever you want with it.
+**A mock at the seam deletes the thing you meant to test.** `test_cli` patched
+out `SyncEngine` entirely and set `mock_result.new = []` — a list, where
+production returns an int. `MagicMock` absorbs that mismatch silently, so the
+test passed with every one of these bugs present. The fix was not a better
+mock; it was `tests/test_integration.py`, which runs `main()` against a real
+temp directory and asserts on what a user actually gets. Those tests fail
+against the old code, which is the only reason to trust they are worth having.
+
+**Config that silently degrades is worse than config that fails.** Passing
+`log_dir` did nothing — the report was never written and `save_json_report`
+was dead code no caller invoked. Asking for `hash_algorithm: sha1` quietly gave
+you SHA-256. Both cases returned success. A setting that is accepted and
+ignored is a lie the program tells on every run.
+
+**A safety default needs an off switch.** `dry_run = args.dry_run or
+config.dry_run` has no way back. Setting `dry_run: true` as a cautious default
+— which the code's own docstring recommended — turned the tool into a
+permanent no-op that printed "Run without --dry-run to execute" at a user who
+had never passed the flag.
+
+**An entry point without a `__name__` guard runs on import.** `__main__.py`
+called `raise SystemExit(main())` at module level, and its docstring defended
+this as deliberate. It is not: `import file_sync.__main__` executed a full
+sync, so anything that imports for introspection rather than execution — pydoc,
+a coverage collector, an editor indexing symbols — would mirror and prune a
+directory as a side effect. For a tool whose job includes deleting files, that
+is the difference between a style nit and a data-loss hazard.
+
+**`set -e` and `pipefail` abort before your error handler runs.** The cron
+wrapper piped the sync through `tee`, then read `PIPESTATUS` on the next line
+to capture the real exit code. Under `set -euo pipefail` a failing sync killed
+the script *at the pipeline*, so the completion line never logged and the log
+rotation never ran — on precisely the runs where you most want a log.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

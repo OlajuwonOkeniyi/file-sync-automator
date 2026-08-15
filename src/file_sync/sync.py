@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from .diff import DiffResult, FileChange, compare_directories, HashAlgorithm
+from .diff import DiffResult, FileChange, HashAlgorithm, compare_directories
 
 logger = logging.getLogger(__name__)
 
@@ -122,9 +122,7 @@ class SyncEngine:
                 logger.info("Created target directory: %s", self.target)
 
         # Phase 1: Detect what changed
-        diff = compare_directories(
-            self.source, self.target, self.exclude_patterns, self.algorithm
-        )
+        diff = compare_directories(self.source, self.target, self.exclude_patterns, self.algorithm)
 
         # Phase 2: Apply changes (or simulate them in dry-run mode)
         result.new = self._sync_new_files(diff.new, dry_run, result)
@@ -145,13 +143,9 @@ class SyncEngine:
             DiffResult showing what would change. Useful for preview UIs
             or integration testing without side effects.
         """
-        return compare_directories(
-            self.source, self.target, self.exclude_patterns, self.algorithm
-        )
+        return compare_directories(self.source, self.target, self.exclude_patterns, self.algorithm)
 
-    def _sync_new_files(
-        self, changes: list[FileChange], dry_run: bool, result: SyncResult
-    ) -> int:
+    def _sync_new_files(self, changes: list[FileChange], dry_run: bool, result: SyncResult) -> int:
         """Copy new files from source to target.
 
         Args:

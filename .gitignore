@@ -7,6 +7,11 @@ dist/
 build/
 .eggs/
 
+# Test and coverage artefacts
+.pytest_cache/
+.ruff_cache/
+coverage.xml
+
 # Virtual environments
 .venv/
 venv/
