@@ -74,4 +74,4 @@ echo "[$TIMESTAMP] Sync completed with exit code: $EXIT_CODE" | tee -a "$LOG_FIL
 # if no old logs exist yet.
 find "$LOG_DIR" -name "sync_*.log" -mtime +30 -delete 2>/dev/null || true
 
-exit $EXIT_CODE
+exit "$EXIT_CODE"
