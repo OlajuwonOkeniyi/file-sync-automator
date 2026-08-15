@@ -56,8 +56,15 @@ echo "[$TIMESTAMP] Starting file sync..." | tee "$LOG_FILE"
 echo "Config: $CONFIG" | tee -a "$LOG_FILE"
 echo "─────────────────────────────────────" | tee -a "$LOG_FILE"
 
+# `set -e` plus `pipefail` would abort the script the moment this pipeline
+# fails — before PIPESTATUS is ever read. That meant a FAILED sync skipped the
+# completion log line and the log rotation below, which is precisely the run
+# you most need a log for. Disable errexit across the one command whose
+# non-zero exit is an expected outcome we handle ourselves.
+set +e
 python -m file_sync --config "$CONFIG" 2>&1 | tee -a "$LOG_FILE"
 EXIT_CODE=${PIPESTATUS[0]}
+set -e
 
 echo "─────────────────────────────────────" | tee -a "$LOG_FILE"
 echo "[$TIMESTAMP] Sync completed with exit code: $EXIT_CODE" | tee -a "$LOG_FILE"
