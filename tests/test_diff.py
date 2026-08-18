@@ -2,9 +2,9 @@
 Tests for the diff/change detection module.
 
 Covers the three layers of diff.py:
-    1. compute_hash     — single-file hashing correctness
-    2. collect_file_hashes — directory scanning with exclusions
-    3. compare_directories — full diff classification logic
+    1. compute_hash: single-file hashing correctness
+    2. collect_file_hashes: directory scanning with exclusions
+    3. compare_directories: full diff classification logic
 
 Test strategy: We use pytest's tmp_path for isolated filesystem tests.
 Each test creates exactly the file state it needs, which makes tests

@@ -1,4 +1,4 @@
-"""Sync report generation — JSON artefact plus human-readable terminal output.
+"""Sync report generation: JSON artefact plus human-readable terminal output.
 
 The report dict produced by :func:`generate_report` is the single canonical
 object that flows through the rest of the pipeline. ``cli.py`` builds it once
@@ -80,7 +80,7 @@ def generate_report(
     Args:
         summary: A ``SyncResult`` (or an equivalent dict) to report on.
         duration: Wall-clock seconds. When omitted, taken from the result's
-            own ``duration_seconds`` — the caller should not have to thread a
+            own ``duration_seconds``; the caller should not have to thread a
             value the result already carries.
         source: Source directory, for the report header.
         target: Target directory, for the report header.
@@ -112,7 +112,7 @@ def generate_report(
             "errors": len(fields["errors"]),
             # Six decimals, not three: a small sync legitimately finishes in
             # under half a millisecond, and rounding that to 0.0 is
-            # indistinguishable from a duration that was never measured — the
+            # indistinguishable from a duration that was never measured: the
             # bug this field used to have.
             "duration_seconds": round(float(duration), 6),
         },
@@ -194,7 +194,7 @@ def format_terminal_report(report: dict[str, Any]) -> str:
         # means on a real run. Counting only new+modified made the dry-run
         # total disagree with the real-run total for the same changeset.
         lines = [
-            "\n🔍 Dry Run — no changes will be made",
+            "\n🔍 Dry Run: no changes will be made",
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
             f"  Source: {report.get('source')}",
             f"  Target: {report.get('target')}",
@@ -207,7 +207,7 @@ def format_terminal_report(report: dict[str, Any]) -> str:
         ]
     else:
         lines = [
-            f"\n📁 Sync Report — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"\n📁 Sync Report: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
             f"  Source: {report.get('source')}",
             f"  Target: {report.get('target')}",

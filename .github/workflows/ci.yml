@@ -1,5 +1,5 @@
 # =============================================================================
-# CI — test, coverage gate, and lint on every push
+# CI: test, coverage gate, and lint on every push
 # =============================================================================
 #
 # The README quotes a test count and a coverage percentage. Those numbers are
@@ -45,7 +45,7 @@ jobs:
           cache: pip
 
       # Installing the package itself (-e) rather than just the deps means the
-      # console-script entry point and the src/ layout are exercised too — a
+      # console-script entry point and the src/ layout are exercised too; a
       # packaging mistake fails here instead of on someone else's machine.
       - name: Install package and dev dependencies
         run: |
@@ -100,7 +100,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      # run_sync.sh is the cron entry point — the least-observed code in the
+      # run_sync.sh is the cron entry point, the least-observed code in the
       # project and the most annoying place to find a bug at 2am.
       - name: Lint shell scripts
         # SC1091: the venv activate script only exists at runtime, so shellcheck

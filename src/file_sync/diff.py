@@ -1,7 +1,7 @@
 """
 Change detection via file hash comparison.
 
-This module is the "brain" of the sync tool — it compares source and target
+This module is the "brain" of the sync tool: it compares source and target
 directory trees by computing content hashes, then classifies every file as
 new, modified, or deleted. The sync engine (sync.py) then acts on these diffs.
 
@@ -42,7 +42,7 @@ class FileChange:
         change_type: Classification of the change.
         source_hash: Hash of the file in source (None for deleted files).
         target_hash: Hash of the file in target (None for new files).
-        size_bytes: File size — used for reporting, not for diff logic.
+        size_bytes: File size, used for reporting, not for diff logic.
     """
 
     path: str
@@ -56,7 +56,7 @@ class FileChange:
 class DiffResult:
     """Aggregated results of a directory comparison.
 
-    This is the contract between the diff module and the sync engine —
+    This is the contract between the diff module and the sync engine:
     sync.py consumes these lists to decide what operations to perform.
     """
 
@@ -88,7 +88,7 @@ def compute_hash(filepath: Path, algorithm: HashAlgorithm = "sha256") -> str:
         This is important for large binary files (media, archives).
     """
     hash_func = hashlib.md5() if algorithm == "md5" else hashlib.sha256()
-    buffer_size = 65536  # 64KB — sweet spot between memory and syscall count
+    buffer_size = 65536  # 64KB - sweet spot between memory and syscall count
 
     with open(filepath, "rb") as f:
         while chunk := f.read(buffer_size):
@@ -124,7 +124,7 @@ def collect_file_hashes(
         if not filepath.is_file():
             continue
 
-        # Use relative path as the canonical key — this makes source/target
+        # Use relative path as the canonical key: this makes source/target
         # comparison possible regardless of where they're mounted
         relative = str(filepath.relative_to(directory))
 
@@ -135,7 +135,7 @@ def collect_file_hashes(
         try:
             hashes[relative] = compute_hash(filepath, algorithm)
         except (OSError, PermissionError) as e:
-            # Log and skip — one unreadable file shouldn't abort the entire scan
+            # Log and skip: one unreadable file shouldn't abort the entire scan
             logger.warning("Could not hash %s: %s", relative, e)
 
     return hashes
@@ -153,7 +153,7 @@ def compare_directories(
     independently, then performs set-difference operations to classify each file.
 
     Args:
-        source: Source directory (the "truth" — what target should look like).
+        source: Source directory (the "truth" - what target should look like).
         target: Target directory (the mirror/backup being synchronized).
         exclude_patterns: Glob patterns to skip during scanning.
         algorithm: Hash algorithm for content comparison.
@@ -163,7 +163,7 @@ def compare_directories(
     """
     logger.info("Comparing %s -> %s", source, target)
 
-    # Hash both trees independently — O(n) disk reads per tree
+    # Hash both trees independently: O(n) disk reads per tree
     source_hashes = collect_file_hashes(source, exclude_patterns, algorithm)
     target_hashes = collect_file_hashes(target, exclude_patterns, algorithm)
 

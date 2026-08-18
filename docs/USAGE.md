@@ -130,7 +130,7 @@ The included `scripts/run_sync.sh` handles:
 
 The path in your config doesn't resolve to an existing directory. Check:
 - Is the path correct? (use `ls` to verify)
-- Is `~` expanding properly? (it should — the tool handles this)
+- Is `~` expanding properly? (it should - the tool handles this)
 - Is the drive/mount available?
 
 ### Sync seems slow

@@ -1,8 +1,8 @@
-# File Sync Automator — configuration.
+# File Sync Automator: configuration.
 # Paths support ~ expansion. Environment variables are not expanded.
 
 sync:
-  # Source directory (the "truth" — your active project files)
+  # Source directory (the "truth" - your active project files)
   source: "~/projects/"
 
   # Target directory (the backup/mirror location)

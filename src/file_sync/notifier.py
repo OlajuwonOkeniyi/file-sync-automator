@@ -1,6 +1,6 @@
 """Optional webhook notification after a sync run.
 
-Posts a compact JSON payload to any URL that accepts one — Slack incoming
+Posts a compact JSON payload to any URL that accepts one: Slack incoming
 webhooks, Discord, or an internal endpoint. ``requests`` is an optional
 dependency; without it the notifier degrades to a warning rather than an
 import error, so the core sync tool keeps working on a bare stdlib install.
@@ -60,7 +60,7 @@ def send_notification(webhook_url: str | None, report: dict[str, Any]) -> bool:
         return False
 
     if requests is None:
-        logger.warning("requests library not installed — skipping webhook notification")
+        logger.warning("requests library not installed, skipping webhook notification")
         return False
 
     s = _summary_of(report)

@@ -3,7 +3,7 @@ CLI entry point for file-sync-automator.
 
 This module owns the full orchestration pipeline: parse args → load config →
 run sync → generate report → send notification. It's intentionally a thin
-orchestrator — all domain logic lives in dedicated modules.
+orchestrator: all domain logic lives in dedicated modules.
 
 Design choice: CLI flags override YAML config values in both directions.
 `--dry-run` forces a simulation even when the config says otherwise, and
@@ -78,7 +78,7 @@ def setup_logging(verbose: bool = False) -> None:
 
     Note:
         Using basicConfig here means this should only be called once per process.
-        The time-only format (%H:%M:%S) keeps log output compact for terminal use —
+        The time-only format (%H:%M:%S) keeps log output compact for terminal use;
         JSON reports already capture full timestamps for audit trails.
     """
     level = logging.DEBUG if verbose else logging.INFO
@@ -90,7 +90,7 @@ def setup_logging(verbose: bool = False) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Main entry point — orchestrates the entire sync pipeline.
+    """Main entry point: orchestrates the entire sync pipeline.
 
     Args:
         argv: Command-line arguments (defaults to sys.argv[1:]). Accepting this
@@ -102,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Load config — fail fast with a clear message if config is broken
+    # Load config: fail fast with a clear message if config is broken
     try:
         config = load_config(args.config)
     except (FileNotFoundError, ValueError) as e:
@@ -136,8 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     result = engine.run(dry_run=dry_run)
 
     # One canonical report object flows to every consumer below. Building it
-    # once — rather than letting each consumer re-derive the numbers from a
-    # different object — is what keeps the terminal output, the JSON artefact
+    # once, rather than letting each consumer re-derive the numbers from a
+    # different object, is what keeps the terminal output, the JSON artefact
     # and the webhook payload from drifting apart.
     report = generate_report(
         result,
@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(format_terminal_report(report))
 
-    # Webhook fires only on real runs — no point notifying about dry runs
+    # Webhook fires only on real runs: no point notifying about dry runs
     if config.webhook_url and not dry_run:
         send_notification(config.webhook_url, report)
 

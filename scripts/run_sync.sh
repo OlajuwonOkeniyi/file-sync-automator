@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# run_sync.sh — Cron-safe wrapper for file-sync-automator
+# run_sync.sh: Cron-safe wrapper for file-sync-automator
 #
 # Purpose:
 #   Provides a stable entry point for cron/systemd that handles virtualenv
 #   activation, logging, and log rotation. This script is the recommended
-#   way to run file-sync in production — it captures all output to a
+#   way to run file-sync in production; it captures all output to a
 #   timestamped log file while also printing to stdout (useful for
 #   debugging cron issues via `cron | mail`).
 #
@@ -17,8 +17,8 @@
 #   0 */6 * * * /home/user/file-sync-automator/scripts/run_sync.sh
 #
 # Exit codes:
-#   0 — sync completed successfully (or no changes needed)
-#   1 — sync encountered errors (check log file for details)
+#   0: sync completed successfully (or no changes needed)
+#   1: sync encountered errors (check log file for details)
 # ─────────────────────────────────────────────────────────────
 
 # Fail on any error, undefined variable, or pipe failure.
@@ -57,7 +57,7 @@ echo "Config: $CONFIG" | tee -a "$LOG_FILE"
 echo "─────────────────────────────────────" | tee -a "$LOG_FILE"
 
 # `set -e` plus `pipefail` would abort the script the moment this pipeline
-# fails — before PIPESTATUS is ever read. That meant a FAILED sync skipped the
+# fails, before PIPESTATUS is ever read. That meant a FAILED sync skipped the
 # completion log line and the log rotation below, which is precisely the run
 # you most need a log for. Disable errexit across the one command whose
 # non-zero exit is an expected outcome we handle ourselves.

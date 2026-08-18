@@ -2,7 +2,7 @@
 
 Behaviour of the full pipeline lives in test_integration.py, which runs main()
 against a real filesystem. What is left here is the argument parser and the
-logging setup — the parts a user interacts with before any syncing happens.
+logging setup: the parts a user interacts with before any syncing happens.
 
 The previous version of this file mocked out SyncEngine and asserted only that
 the mock had been called, which made it pass regardless of what the pipeline
@@ -82,5 +82,5 @@ class TestExitCodes:
 
     def test_malformed_config_exits_one(self, tmp_path):
         config = tmp_path / "bad.yaml"
-        config.write_text("sync:\n")  # present but empty — no source or target
+        config.write_text("sync:\n")  # present but empty, no source or target
         assert main(["--config", str(config)]) == 1

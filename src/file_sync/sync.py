@@ -1,14 +1,14 @@
 """
-Core sync engine — copies, updates, and removes files to mirror source to target.
+Core sync engine: copies, updates, and removes files to mirror source to target.
 
 This module implements the "apply" phase of the sync pipeline. It receives a
 DiffResult from diff.py and executes the corresponding filesystem operations
 (copy, overwrite, delete). Every operation is wrapped in try/except so that a
-single file failure doesn't abort the entire sync — errors are collected and
+single file failure doesn't abort the entire sync; errors are collected and
 reported at the end.
 
 Key design decisions:
-    - shutil.copy2 preserves metadata (mtime, permissions) — important for
+    - shutil.copy2 preserves metadata (mtime, permissions), important for
       backup scenarios where you want the mirror to be a true replica
     - Empty parent directories are cleaned up after deletions to prevent
       accumulating ghost directory trees
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class SyncResult:
-    """Results of a sync operation — the output contract for consumers.
+    """Results of a sync operation: the output contract for consumers.
 
     Attributes:
         synced: Total files processed (new + modified + deleted).
@@ -66,7 +66,7 @@ class SyncResult:
 class SyncEngine:
     """Performs directory synchronization based on hash comparison.
 
-    The engine is stateless between runs — each call to run() performs a fresh
+    The engine is stateless between runs: each call to run() performs a fresh
     diff and applies changes. This makes it safe for repeated cron invocations
     without worrying about stale state.
 
@@ -116,7 +116,7 @@ class SyncEngine:
             result.duration_seconds = time.perf_counter() - start_time
             return result
 
-        # Auto-create target directory tree — common for first-run scenarios
+        # Auto-create target directory tree: common for first-run scenarios
         if not self.target.exists():
             if dry_run:
                 logger.info("Would create target directory: %s", self.target)
@@ -268,4 +268,4 @@ class SyncEngine:
                 logger.debug("Removed empty directory: %s", directory)
                 directory = directory.parent
         except OSError:
-            pass  # Directory not empty or permission issue — both acceptable
+            pass  # Directory not empty or permission issue - both acceptable

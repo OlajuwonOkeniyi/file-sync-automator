@@ -4,7 +4,7 @@ Every one of these exists because the unit suite could not have caught the
 corresponding bug. The unit tests exercise each module against hand-built
 inputs; these run `main()` with nothing mocked out, so the assertions are
 about what a user actually gets. Nothing here mocks SyncEngine, reporter or
-notifier — mocking the seams is precisely what hid the defects.
+notifier; mocking the seams is precisely what hid the defects.
 """
 
 import json

@@ -1,5 +1,5 @@
 """
-File Sync Automator — hash-based file synchronization tool.
+File Sync Automator: hash-based file synchronization tool.
 
 This package implements a unidirectional directory sync engine that uses content
 hashing (SHA-256 or MD5) to detect changes between a source and target directory.

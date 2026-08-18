@@ -29,7 +29,7 @@ VALID_HASH_ALGORITHMS = ("md5", "sha256")
 
 @dataclass
 class SyncConfig:
-    """Parsed sync configuration — single source of truth for all settings.
+    """Parsed sync configuration: single source of truth for all settings.
 
     All path fields are expanded (~ → home dir) during __post_init__ so
     downstream code never has to worry about tilde expansion.
@@ -80,7 +80,7 @@ def load_config(config_path: Path) -> SyncConfig:
     if not isinstance(raw, dict):
         raise ValueError("Config root must be a mapping, got " + type(raw).__name__)
 
-    # Validate required fields — fail loudly so users don't get silent no-ops.
+    # Validate required fields: fail loudly so users don't get silent no-ops.
     # `raw.get("sync", {})` returns None when the key is present but empty
     # (`sync:` with nothing under it), which raised AttributeError instead of
     # the intended ValueError. `or {}` covers both missing and empty.
@@ -93,7 +93,7 @@ def load_config(config_path: Path) -> SyncConfig:
         raise ValueError("Config missing required field: sync.target")
 
     # Map the nested YAML structure into a flat dataclass.
-    # Defaults here mirror the dataclass defaults — we're explicit about it
+    # Defaults here mirror the dataclass defaults; we're explicit about it
     # so that removing a field from YAML doesn't silently change behavior.
     options = raw.get("options") or {}
     notification = raw.get("notification") or {}

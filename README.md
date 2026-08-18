@@ -15,7 +15,7 @@ Built in August 2026 as a Python + Bash automation project.
 
 Timestamps lie. Copying a file between machines, restoring from a backup, or
 crossing a filesystem that stores mtime at a different resolution all produce
-files whose timestamps say "changed" when the bytes are identical — and,
+files whose timestamps say "changed" when the bytes are identical; and,
 occasionally, the reverse. Hashing the content costs more reads but makes the
 answer deterministic: two files are the same file or they are not.
 
@@ -25,16 +25,16 @@ matters less than throughput.
 
 ## Features
 
-- **Hash-based change detection** — SHA-256 or MD5, streamed in 64 KB chunks
+- **Hash-based change detection**: SHA-256 or MD5, streamed in 64 KB chunks
   so large binaries never load into memory
-- **Dry-run mode** — preview every operation, overridable in both directions
+- **Dry-run mode**: preview every operation, overridable in both directions
   from the command line
-- **Exclusion patterns** — glob syntax, matched against both the full relative
+- **Exclusion patterns**: glob syntax, matched against both the full relative
   path and each individual path component
-- **JSON + terminal reports** — one canonical report object drives both
-- **Webhook notifications** — optional POST to Slack, Discord, or any endpoint
-- **YAML config** — one file, version-controllable, comments allowed
-- **Cron wrapper** — `scripts/run_sync.sh` handles venv activation, logging
+- **JSON + terminal reports**: one canonical report object drives both
+- **Webhook notifications**: optional POST to Slack, Discord, or any endpoint
+- **YAML config**: one file, version-controllable, comments allowed
+- **Cron wrapper**: `scripts/run_sync.sh` handles venv activation, logging
   and 30-day log rotation
 
 ## How it works
@@ -68,7 +68,7 @@ pip install -e ".[dev]"          # add ".[notify]" for webhook support
 ## Usage
 
 ```bash
-# Preview first — always
+# Preview first, always
 python -m file_sync --config config/sync_config.yaml --dry-run
 
 # Then run it
@@ -84,7 +84,7 @@ python -m file_sync --config config/sync_config.yaml --no-dry-run
 A real run prints:
 
 ```text
-📁 Sync Report — 2026-08-15 14:30:22
+📁 Sync Report: 2026-08-15 14:30:22
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Source: ~/projects/
   Target: ~/backup/projects/
@@ -168,12 +168,12 @@ line coverage while all of them were live.
 was tested in isolation against hand-built inputs. `test_notifier` passed a
 flat `{"synced": 5, ...}` dict; the CLI actually passed a nested one, so the
 notifier read every count from a key that did not exist and posted
-`0 synced (0 new, 0 modified, 0 deleted)` after every real sync — returning
+`0 synced (0 new, 0 modified, 0 deleted)` after every real sync, returning
 `True` each time. The test was green because the fixture was wrong in exactly
 the same way the caller was wrong, and neither knew about the other.
 
 **A mock at the seam deletes the thing you meant to test.** `test_cli` patched
-out `SyncEngine` entirely and set `mock_result.new = []` — a list, where
+out `SyncEngine` entirely and set `mock_result.new = []`: a list, where
 production returns an int. `MagicMock` absorbs that mismatch silently, so the
 test passed with every one of these bugs present. The fix was not a better
 mock; it was `tests/test_integration.py`, which runs `main()` against a real
@@ -181,22 +181,22 @@ temp directory and asserts on what a user actually gets. Those tests fail
 against the old code, which is the only reason to trust they are worth having.
 
 **Config that silently degrades is worse than config that fails.** Passing
-`log_dir` did nothing — the report was never written and `save_json_report`
+`log_dir` did nothing; the report was never written and `save_json_report`
 was dead code no caller invoked. Asking for `hash_algorithm: sha1` quietly gave
 you SHA-256. Both cases returned success. A setting that is accepted and
 ignored is a lie the program tells on every run.
 
 **A safety default needs an off switch.** `dry_run = args.dry_run or
-config.dry_run` has no way back. Setting `dry_run: true` as a cautious default
-— which the code's own docstring recommended — turned the tool into a
+config.dry_run` has no way back. Setting `dry_run: true` as a cautious default,
+which the code's own docstring recommended, turned the tool into a
 permanent no-op that printed "Run without --dry-run to execute" at a user who
 had never passed the flag.
 
 **An entry point without a `__name__` guard runs on import.** `__main__.py`
 called `raise SystemExit(main())` at module level, and its docstring defended
 this as deliberate. It is not: `import file_sync.__main__` executed a full
-sync, so anything that imports for introspection rather than execution — pydoc,
-a coverage collector, an editor indexing symbols — would mirror and prune a
+sync, so anything that imports for introspection rather than execution (pydoc,
+a coverage collector, an editor indexing symbols) would mirror and prune a
 directory as a side effect. For a tool whose job includes deleting files, that
 is the difference between a style nit and a data-loss hazard.
 
@@ -204,8 +204,8 @@ is the difference between a style nit and a data-loss hazard.
 wrapper piped the sync through `tee`, then read `PIPESTATUS` on the next line
 to capture the real exit code. Under `set -euo pipefail` a failing sync killed
 the script *at the pipeline*, so the completion line never logged and the log
-rotation never ran — on precisely the runs where you most want a log.
+rotation never ran, on precisely the runs where you most want a log.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT: see [LICENSE](LICENSE).

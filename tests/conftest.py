@@ -3,7 +3,7 @@ Shared fixtures for file sync tests.
 
 These fixtures create temporary directory structures that simulate real-world
 sync scenarios. Using pytest's `tmp_path` ensures complete isolation between
-tests — each test gets a fresh filesystem sandbox that's automatically cleaned up.
+tests; each test gets a fresh filesystem sandbox that's automatically cleaned up.
 
 Fixture dependency graph:
     tmp_path (pytest built-in)
@@ -40,7 +40,7 @@ def source_dir(tmp_path: Path) -> Path:
     (src / "readme.txt").write_text("Hello, world!")
     (src / "data.csv").write_text("id,name\n1,Alice\n2,Bob\n")
 
-    # Nested directory — exercises recursive scanning and path handling
+    # Nested directory: exercises recursive scanning and path handling
     subdir = src / "subdir"
     subdir.mkdir()
     (subdir / "script.py").write_text("print('hello')\n")
@@ -65,7 +65,7 @@ def target_dir(tmp_path: Path) -> Path:
 def populated_target(tmp_path: Path, source_dir: Path) -> Path:
     """Create a target directory that mirrors source exactly.
 
-    This simulates the state after a successful initial sync — useful for
+    This simulates the state after a successful initial sync; useful for
     testing modification detection and deletion scenarios.
 
     Returns:
@@ -73,7 +73,7 @@ def populated_target(tmp_path: Path, source_dir: Path) -> Path:
     """
     import shutil
 
-    # Deliberately NOT tmp_path/"target" — that is target_dir's directory, and
+    # Deliberately NOT tmp_path/"target": that is target_dir's directory, and
     # a test requesting both fixtures would make copytree fail on an existing
     # path. Distinct names keep the two fixtures independently composable.
     tgt = tmp_path / "target_populated"

@@ -1,8 +1,8 @@
 """
 Tests for the core sync engine.
 
-These tests exercise the SyncEngine's actual file manipulation behavior —
-copying, overwriting, deleting — using real filesystem operations against
+These tests exercise the SyncEngine's actual file manipulation behavior
+(copying, overwriting, deleting) using real filesystem operations against
 pytest's tmp_path. This gives us confidence that path handling, directory
 creation, and error recovery all work end-to-end.
 
@@ -30,7 +30,7 @@ class TestSyncEngine:
         assert result.synced == 4
         assert not result.has_errors
 
-        # Verify actual filesystem state — not just counts
+        # Verify actual filesystem state, not just counts
         assert (target_dir / "readme.txt").exists()
         assert (target_dir / "subdir" / "script.py").exists()
 
@@ -134,7 +134,7 @@ class TestSyncEngine:
     ) -> None:
         """Removing all files in a subdir should clean up the empty directory.
 
-        This tests the _cleanup_empty_parents cascading logic — when both
+        This tests the _cleanup_empty_parents cascading logic: when both
         files in subdir/ are deleted, the empty subdir/ itself should be removed.
         """
         (source_dir / "subdir" / "script.py").unlink()
